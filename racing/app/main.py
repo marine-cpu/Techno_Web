@@ -1,6 +1,8 @@
 from fastapi import FastAPI
+from app.routers import horses
 
 app = FastAPI(title="Racing Service")
+app.include_router(horses.router)
 
 @app.get("/")
 def home() -> dict:
