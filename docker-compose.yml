@@ -13,6 +13,7 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       retries: 10
+  
   adminer:
     image: adminer
     env_file: adminer/.env
@@ -23,6 +24,27 @@ services:
         condition: service_healthy
     networks:
       - jolly_jumper
+
+  racing:
+    build: ./racing
+    env_file: racing/.env
+    command: ["fastapi","dev","app/main.py","--host","0.0.0.0","--port","8000"]
+    ports:
+      - "8000:8000"
+    depends_on:
+      racing-db:
+        condition: service_healthy
+    networks:
+      - jolly_jumper
+    develop:
+      watch:
+        - action: sync
+          path: ./racing/app
+          target: /code/app
+        - action: rebuild
+          path: ./racing/uv.lock
+
+
 volumes:
   racing_data:
 networks:
