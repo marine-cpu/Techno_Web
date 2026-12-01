@@ -1,56 +1,87 @@
-from fastapi import APIRouter, HTTPException, status
-from app.schemas import HorseCreate,HorseRead,HorseUpdate
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from app.database import get_session
+from app.models import Horse
+from app.schemas import HorseCreate, HorseRead, HorseUpdate
 
-router=APIRouter(prefix="/horses",tags=["horses"])
+router = APIRouter(prefix="/horses", tags=["horses"])
 
-horses:dict[int,HorseRead]={}
-next_id=1
+def get_or_404(session: Session, horse_id: int) -> Horse:
+    horse = session.get(Horse, horse_id)
 
-def get_or_404(horse_id:int)->HorseRead:
-    if horse_id not in horses:
-        raise HTTPException(status.HTTP_404_NOT_FOUND,f"Horse {horse_id} not found")
-    return horses[horse_id]
+    if horse is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, f"Horse {horse_id} not found")
+    
+    return horse
+
+def commit_or_409(session: Session) -> None:
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Data constraint violated")
 
 @router.get("")
-def list_horses()->list[HorseRead]:
-    return list(horses.values())
+def list_horses(session: Session = Depends(get_session)) -> list[HorseRead]:
+    query = select(Horse).order_by(Horse.id)
+
+    return session.scalars(query).all()
 
 @router.get("/{horse_id}")
-def get_horse(horse_id:int)->HorseRead:
-    return get_or_404(horse_id)
+def get_horse(horse_id: int, session: Session = Depends(get_session)) -> HorseRead:
+    return get_or_404(session, horse_id)
 
-@router.post("",status_code=status.HTTP_201_CREATED)
-def create_horse(payload: HorseCreate)->HorseRead:
-    global next_id
+@router.post("", status_code=status.HTTP_201_CREATED)
+def create_horse(payload: HorseCreate, session: Session = Depends(get_session)) -> HorseRead:
+    horse = Horse(**payload.model_dump())
 
-    horse=HorseRead(id=next_id,**payload.model_dump())
-    horses[horse.id]=horse
-    next_id+=1
+    session.add(horse)
+    commit_or_409(session)
+    session.refresh(horse)
 
     return horse
 
 @router.patch("/{horse_id}")
-def update_horse(horse_id:int,payload:HorseUpdate)-> HorseRead:
-    horse=get_or_404(horse_id)
+def update_horse(
+    horse_id: int,
+    payload: HorseUpdate,
+    session: Session = Depends(get_session),
+) -> HorseRead:
+    horse = get_or_404(session, horse_id)
 
-    changes=payload.model_dump(exclude_unset=True)
-    updated=horse.model_copy(update=changes)
-    horses[horse_id]=updated
+    changes = payload.model_dump(exclude_unset=True)
 
-    return updated
+    for field, value in changes.items():
+        setattr(horse, field, value)
+
+    commit_or_409(session)
+    session.refresh(horse)
+
+    return horse
 
 @router.put("/{horse_id}")
-def replace_horse(horse_id:int,payload:HorseCreate)->HorseRead:
-    get_or_404(horse_id)
+def replace_horse(
+    horse_id: int,
+    payload: HorseCreate,
+    session: Session = Depends(get_session),
+) -> HorseRead:
+    horse = get_or_404(session, horse_id)
 
-    replaced=HorseRead(id=horse_id,**payload.model_dump())
-    horses[horse_id]=replaced
+    fields = payload.model_dump()
 
-    return replaced
+    for field, value in fields.items():
+        setattr(horse, field, value)
 
-@router.delete("/{horse_id}",status_code=status.HTTP_204_NO_CONTENT)
-def delete_horse(horse_id:int)->None:
-    get_or_404(horse_id)
-    del horses[horse_id]
+    commit_or_409(session)
+    session.refresh(horse)
 
+    return horse
+
+@router.delete("/{horse_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_horse(horse_id: int, session: Session = Depends(get_session)) -> None:
+    horse = get_or_404(session, horse_id)
     
+    session.delete(horse)
+    commit_or_409(session)
