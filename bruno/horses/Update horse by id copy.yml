@@ -1,0 +1,19 @@
+info:
+  name: Update horse by id copy
+  type: http
+  seq: 9
+
+http:
+  method: PATCH
+  url: "{{baseURL}}horses/{{horseId}}"
+  body:
+    type: json
+    data: '{"name":null}'
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

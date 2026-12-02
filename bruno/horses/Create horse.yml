@@ -1,0 +1,27 @@
+info:
+  name: Create horse
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{baseURL}}horses"
+  body:
+    type: json
+    data: '{"name":"Silver Star","age":5}'
+  auth: inherit
+
+runtime:
+  variables:
+    - name: baseURL
+      value: http://127.0.0.1:8000/
+  scripts:
+    - type: after-response
+      code: bru.setVar("horseId",res.body.data.id);
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
