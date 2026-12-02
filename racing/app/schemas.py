@@ -14,3 +14,11 @@ class HorseRead(BaseModel):
     name:str
     age:int
 
+class ApiResponse[T](BaseModel):
+    success: bool = True
+    data: T | None = None
+    message: str | None = None
+
+class ApiError(BaseModel):
+    success: bool = False
+    error: str

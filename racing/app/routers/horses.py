@@ -4,7 +4,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_session
 from app.models import Horse
-from app.schemas import HorseCreate, HorseRead, HorseUpdate
+from app.schemas import HorseCreate, HorseRead, HorseUpdate, ApiResponse
 
 router = APIRouter(prefix="/horses", tags=["horses"])
 
@@ -24,31 +24,34 @@ def commit_or_409(session: Session) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, "Data constraint violated")
 
 @router.get("")
-def list_horses(session: Session = Depends(get_session)) -> list[HorseRead]:
+def list_horses(session: Session = Depends(get_session)) -> ApiResponse[list[HorseRead]]:
     query = select(Horse).order_by(Horse.id)
+    horses = [HorseRead.model_validate(h) for h in session.scalars(query).all()]
 
-    return session.scalars(query).all()
+    return ApiResponse(data=horses, message="All horses retrieved")
 
 @router.get("/{horse_id}")
-def get_horse(horse_id: int, session: Session = Depends(get_session)) -> HorseRead:
-    return get_or_404(session, horse_id)
+def get_horse(horse_id: int, session: Session = Depends(get_session)) -> ApiResponse[HorseRead]:
+    horse = get_or_404(session, horse_id)
+    found_horse = HorseRead.model_validate(horse)
+
+    return ApiResponse(data=found_horse, message=f"Horse #{horse_id} retrieved")
 
 @router.post("", status_code=status.HTTP_201_CREATED)
-def create_horse(payload: HorseCreate, session: Session = Depends(get_session)) -> HorseRead:
+def create_horse(payload: HorseCreate, session: Session = Depends(get_session)) -> ApiResponse[HorseRead]:
     horse = Horse(**payload.model_dump())
-
     session.add(horse)
     commit_or_409(session)
     session.refresh(horse)
-
-    return horse
+    created_horse = HorseRead.model_validate(horse)
+    return ApiResponse(data=created_horse, message=f"Horse #{created_horse.id} created")
 
 @router.patch("/{horse_id}")
 def update_horse(
     horse_id: int,
     payload: HorseUpdate,
     session: Session = Depends(get_session),
-) -> HorseRead:
+) -> ApiResponse[HorseRead]:
     horse = get_or_404(session, horse_id)
 
     changes = payload.model_dump(exclude_unset=True)
@@ -59,7 +62,7 @@ def update_horse(
     commit_or_409(session)
     session.refresh(horse)
 
-    return horse
+    return ApiResponse(data=horse, message=f"Horse #{horse_id} updated")
 
 @router.put("/{horse_id}")
 def replace_horse(
@@ -79,9 +82,48 @@ def replace_horse(
 
     return horse
 
-@router.delete("/{horse_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_horse(horse_id: int, session: Session = Depends(get_session)) -> None:
+
+@router.patch("/{horse_id}")
+def update_horse(
+    horse_id: int,
+    payload: HorseUpdate,
+    session: Session = Depends(get_session),
+) -> ApiResponse[HorseRead]:
     horse = get_or_404(session, horse_id)
-    
+
+    changes = payload.model_dump(exclude_unset=True)
+
+    for field, value in changes.items():
+        setattr(horse, field, value)
+
+    commit_or_409(session)
+    session.refresh(horse)
+
+    updated_horse = HorseRead.model_validate(horse)
+    return ApiResponse(data=update_horse, message=f"Horse #{horse.id} updated")
+
+@router.put("/{horse_id}")
+def replace_horse(
+    horse_id: int, 
+    payload: HorseCreate, 
+    session: Session = Depends(get_session),
+) -> ApiResponse[HorseRead]:
+    horse = get_or_404(session, horse_id)
+
+    fields = payload.model_dump()
+
+    for field, value in fields.items():
+        setattr(horse, field, value)
+
+    commit_or_409(session)
+    session.refresh(horse)
+
+    replaced_horse = HorseRead.model_validate(horse)
+    return ApiResponse(data=replaced_horse, message=f"Horse #{horse_id} replaced")
+
+@router.delete("/{horse_id}", status_code=status.HTTP_200_OK)
+def delete_horse(horse_id: int, session: Session = Depends(get_session)) -> ApiResponse[None]:
+    horse = get_or_404(session, horse_id)
     session.delete(horse)
     commit_or_409(session)
+    return ApiResponse(message=f"Horse #{horse_id} deleted")
