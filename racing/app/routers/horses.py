@@ -46,42 +46,6 @@ def create_horse(payload: HorseCreate, session: Session = Depends(get_session)) 
     created_horse = HorseRead.model_validate(horse)
     return ApiResponse(data=created_horse, message=f"Horse #{created_horse.id} created")
 
-@router.patch("/{horse_id}")
-def update_horse(
-    horse_id: int,
-    payload: HorseUpdate,
-    session: Session = Depends(get_session),
-) -> ApiResponse[HorseRead]:
-    horse = get_or_404(session, horse_id)
-
-    changes = payload.model_dump(exclude_unset=True)
-
-    for field, value in changes.items():
-        setattr(horse, field, value)
-
-    commit_or_409(session)
-    session.refresh(horse)
-
-    return ApiResponse(data=horse, message=f"Horse #{horse_id} updated")
-
-@router.put("/{horse_id}")
-def replace_horse(
-    horse_id: int,
-    payload: HorseCreate,
-    session: Session = Depends(get_session),
-) -> HorseRead:
-    horse = get_or_404(session, horse_id)
-
-    fields = payload.model_dump()
-
-    for field, value in fields.items():
-        setattr(horse, field, value)
-
-    commit_or_409(session)
-    session.refresh(horse)
-
-    return horse
-
 
 @router.patch("/{horse_id}")
 def update_horse(

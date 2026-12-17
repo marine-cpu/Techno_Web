@@ -1,0 +1,23 @@
+info:
+  name: cote 2.505
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseURL}}races/{{race_id}}/registrations"
+  body:
+    type: json
+    data: |-
+      {
+        "horse_id": 4,
+        "odds": 2.505
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

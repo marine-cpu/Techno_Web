@@ -1,0 +1,30 @@
+info:
+  name: Create race
+  type: http
+  seq: 6
+
+http:
+  method: POST
+  url: "{{baseURL}}races"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Champi",
+        "racecourse_id": 1,
+        "scheduled_at": "2026-12-17T17:01:29.292Z",
+        "status":"FINISHED"
+      }
+  auth: inherit
+
+runtime:
+  scripts:
+    - type: after-response
+      code: bru.setVar("race_id",res.body.data.id)
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

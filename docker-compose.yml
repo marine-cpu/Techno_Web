@@ -9,6 +9,8 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - racing_data:/var/lib/postgresql/data
+      - ./racing-db/init:/docker-entrypoint-initdb.d:ro
+      
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
@@ -47,6 +49,7 @@ services:
 
 volumes:
   racing_data:
+  
 networks:
   jolly_jumper:
     driver: bridge

@@ -1,0 +1,24 @@
+info:
+  name: Error Racecourse 0
+  type: http
+  seq: 8
+
+http:
+  method: POST
+  url: "{{baseURL}}races"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "YEAH",
+        "racecourse_id": 0,
+        "scheduled_at": "2026-12-17T17:01:29.292Z"
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

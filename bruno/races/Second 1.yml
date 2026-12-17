@@ -1,0 +1,23 @@
+info:
+  name: Second 1
+  type: http
+  seq: 12
+
+http:
+  method: POST
+  url: "{{baseURL}}races/{{race_id}}/registrations"
+  body:
+    type: json
+    data: |-
+      {
+        "horse_id": 1,
+        "odds": 2.5
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

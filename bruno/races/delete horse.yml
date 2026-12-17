@@ -1,0 +1,20 @@
+info:
+  name: delete horse
+  type: http
+  seq: 16
+
+http:
+  method: DELETE
+  url: "{{baseURL}}horses/?hosre_id=1"
+  params:
+    - name: hosre_id
+      value: "1"
+      type: query
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

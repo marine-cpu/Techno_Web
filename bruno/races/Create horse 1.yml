@@ -1,0 +1,23 @@
+info:
+  name: Create horse 1
+  type: http
+  seq: 2
+
+http:
+  method: POST
+  url: "{{baseURL}}horses"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "Dark Vador",
+        "age": 12
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

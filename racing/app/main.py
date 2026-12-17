@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 
 from app.database import Base, engine
-from app.routers import horses
+from app.routers import horses,racecourses,races
 from app.schemas import ApiResponse, ApiError
 
 from fastapi.exceptions import  RequestValidationError
@@ -20,6 +20,8 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Racing Service", lifespan=lifespan)
 
 app.include_router(horses.router)
+app.include_router(racecourses.router)
+app.include_router(races.router)
 
 @app.get("/")
 def home() -> ApiResponse[None]:
@@ -28,6 +30,7 @@ def home() -> ApiResponse[None]:
 @app.get("/health")
 def health() -> ApiResponse[None]:
     return ApiResponse(message="Racing Service API is healthy")
+
 
 @app.exception_handler(StarletteHTTPException)
 async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
